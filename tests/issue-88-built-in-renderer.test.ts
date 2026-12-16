@@ -33,13 +33,26 @@ describe("issue #88: built-in renderer", () => {
         vi.mocked(renderSvg).mockResolvedValue(SVG);
     });
 
-    it("is off by default and can be turned on in the settings", () => {
-        expect(DEFAULT_SETTINGS.builtInRenderer).toBe(false);
+    it("is on by default in the Fidoo build and can be turned off in the settings", () => {
+        expect(DEFAULT_SETTINGS.builtInRenderer).toBe(true);
 
         const definitions = new PlantUMLSettingsTab(createPlugin()).getSettingDefinitions();
         const builtIn = definitions.find(definition => definition.name === "Built-in renderer");
 
-        expect(builtIn?.control).toMatchObject({type: "toggle", key: "builtInRenderer", defaultValue: false});
+        expect(builtIn?.control).toMatchObject({type: "toggle", key: "builtInRenderer", defaultValue: true});
+    });
+
+    it("is used for an existing installation, whose saved settings do not know it yet", async () => {
+        const plugin = new PlantumlPlugin(createPlugin().app, {});
+        vi.spyOn(plugin, "loadData").mockResolvedValue({server_url: "https://www.plantuml.com/plantuml", localJar: "plantuml.jar"});
+
+        await plugin.loadSettings();
+        plugin.serverProcessor = {} as never;
+        plugin.localProcessor = {} as never;
+        plugin.builtInProcessor = {} as never;
+
+        expect(plugin.settings.builtInRenderer).toBe(true);
+        expect(plugin.getProcessor()).toBe(plugin.builtInProcessor);
     });
 
     it("renders the diagram without contacting a server", async () => {
@@ -132,10 +145,10 @@ describe("issue #88: choosing the processor", () => {
     }
 
     it("uses the server or the local jar when it is off", () => {
-        const server = createRealPlugin();
+        const server = createRealPlugin({builtInRenderer: false});
         expect(server.getProcessor()).toBe(server.serverProcessor);
 
-        const local = createRealPlugin({localJar: "plantuml.jar"});
+        const local = createRealPlugin({builtInRenderer: false, localJar: "plantuml.jar"});
         expect(local.getProcessor()).toBe(local.localProcessor);
     });
 

@@ -83,7 +83,8 @@ export function createPlugin(options: FakePluginOptions = {}): FakePlugin {
 
     const plugin = {
         app,
-        settings: {...DEFAULT_SETTINGS, ...options.settings},
+        // the tests of the server and the local jar expect them to be used, the Fidoo build turns the built-in renderer on by default
+        settings: {...DEFAULT_SETTINGS, builtInRenderer: false, ...options.settings},
         cache: new MemoryCache(),
         serverProcessor: undefined as Processor | undefined,
         localProcessor: undefined as Processor | undefined,

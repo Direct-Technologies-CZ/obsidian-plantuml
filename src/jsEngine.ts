@@ -1,14 +1,18 @@
-import {renderToString} from "@plantuml/core/plantuml.js";
+import {renderToString} from "../vendor/plantuml-js/plantuml.js";
 import * as Viz from "@viz-js/viz";
 // these register their data on the global object, where the engine looks for it
-import "@plantuml/core/themes.js";
-import "@plantuml/core/openiconic.js";
+import "../vendor/plantuml-js/themes.js";
+import "../vendor/plantuml-js/openiconic.js";
+import "../vendor/plantuml-js/sprites.js";
+import "../vendor/plantuml-js/archimate.min.js";
 
 interface EngineGlobals {
     PLANTUML_VIZ?: unknown;
     PLANTUML_STDLIB_LOADER?: (name: string, ok: () => void, fail: (message?: string) => void) => boolean;
 }
 
+// the support files which are part of the bundle, the engine still asks for some of them
+const BUNDLED = ["themes.js", "openiconic.js", "sprites.js", "archimate.min.js"];
 // too big for the bundle, without its data the engine shows ¿name? for an emoji instead of failing the diagram
 const LEFT_OUT = ["emoji.js"];
 
@@ -17,7 +21,7 @@ const engineGlobals = window as unknown as EngineGlobals;
 engineGlobals.PLANTUML_VIZ = Viz;
 // the engine loads missing support files and standard libraries with a script tag, never let it do that
 engineGlobals.PLANTUML_STDLIB_LOADER = (name, ok, fail) => {
-    if (LEFT_OUT.includes(name)) {
+    if (BUNDLED.includes(name) || LEFT_OUT.includes(name)) {
         ok();
     } else {
         fail(`${name} is not included in the built-in renderer`);

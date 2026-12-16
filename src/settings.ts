@@ -22,7 +22,8 @@ export interface PlantUMLSettings {
 
 export const DEFAULT_SETTINGS: PlantUMLSettings = {
     server_url: 'https://www.plantuml.com/plantuml',
-    builtInRenderer: false,
+    // the Fidoo build renders inside Obsidian by default, no diagram goes to a server
+    builtInRenderer: true,
     header: '',
     debounce: 3,
     localJar: '',

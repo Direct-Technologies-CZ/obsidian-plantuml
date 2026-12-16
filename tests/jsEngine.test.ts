@@ -88,11 +88,13 @@ describe("the PlantUML JavaScript engine", () => {
     it("answers the engine for every file, false lets the engine load the file itself", () => {
         const loader = (window as unknown as {PLANTUML_STDLIB_LOADER: Loader}).PLANTUML_STDLIB_LOADER;
 
-        const ok = vi.fn();
-        expect(loader("emoji.js", ok, vi.fn())).toBe(true);
-        expect(ok).toHaveBeenCalledTimes(1);
+        for (const name of ["themes.js", "openiconic.js", "sprites.js", "archimate.min.js", "emoji.js"]) {
+            const ok = vi.fn();
+            expect(loader(name, ok, vi.fn())).toBe(true);
+            expect(ok).toHaveBeenCalledTimes(1);
+        }
 
-        for (const name of ["c4.min.js", "archimate.min.js", "sprites.js"]) {
+        for (const name of ["c4.min.js", "aws.min.js"]) {
             const fail = vi.fn();
             expect(loader(name, vi.fn(), fail)).toBe(true);
             expect(fail).toHaveBeenCalledWith(`${name} is not included in the built-in renderer`);
@@ -103,5 +105,18 @@ describe("the PlantUML JavaScript engine", () => {
         const participants = Array.from({length: 200}, (_, index) => `participant P${index}`).join("\n");
 
         await expect(renderSvg(`@startuml\n${participants}\n@enduml`, false)).rejects.toThrow("Diagram too large");
+    });
+});
+
+describe("the Fidoo build of the engine", () => {
+    it("draws the ArchiMate icons instead of the type names", async () => {
+        const svg = await renderSvg('@startuml\n!include <archimate/Archimate>\nBusiness_Event(order, "Order received")\nBusiness_Process(handle, "Handle order")\nRel_Triggering(order, handle)\n@enduml', false);
+
+        // the source is embedded in the svg, only look at what is drawn
+        const drawn = svg.replace(/<\?plantuml-src[^?]*\?>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+        expect(drawn).toContain("Order received");
+        expect(drawn).not.toContain("cannot include");
+        expect(drawn).not.toContain("business-event");
     });
 });
